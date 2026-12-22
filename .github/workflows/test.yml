@@ -1,0 +1,63 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck *.sh
+
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        version: ['5.2', '5.3', latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - id: blender
+        uses: ./
+        with:
+          version: ${{ matrix.version }}
+      - name: Run Blender from PATH
+        env:
+          EXPECTED: ${{ steps.blender.outputs.version }}
+          REQUESTED: ${{ matrix.version }}
+        run: |
+          case "$REQUESTED" in
+            latest) ;;
+            *) [[ "$EXPECTED" == "$REQUESTED".* ]] ;;
+          esac
+          blender --background --python-exit-code 1 --python-expr \
+            "import bpy, os; assert '%d.%d.%d' % bpy.app.version == os.environ['EXPECTED']"
+      - name: Run Blender from the path output
+        env:
+          BLENDER: ${{ steps.blender.outputs.path }}
+        run: |
+          "$BLENDER" --background --version
+
+  unknown-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: blender
+        uses: ./
+        continue-on-error: true
+        with:
+          version: '1.0'
+      - run: '[ "${{ steps.blender.outcome }}" = failure ]'
