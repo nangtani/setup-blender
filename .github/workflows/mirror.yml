@@ -1,0 +1,36 @@
+name: Mirror Blender
+
+on:
+  schedule:
+    - cron: '0 6 * * 3'
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: Versions to copy, separated by spaces (5.3 for its newest patch release, or 5.3.1)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror
+
+env:
+  # The series that are checked every week for a new patch release
+  SERIES: 5.2 5.3
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - name: Copy the builds that are missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSIONS: ${{ inputs.versions || env.SERIES }}
+        run: |
+          read -ra versions <<<"$VERSIONS"
+          ./mirror.sh "${versions[@]}"

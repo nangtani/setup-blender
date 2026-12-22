@@ -1,0 +1,31 @@
+name: setup-blender
+description: Install Blender from copies of the official builds hosted on GitHub
+branding:
+  color: orange
+  icon: box
+inputs:
+  version:
+    description: Blender version, such as 5.3 for the newest 5.3 patch release, 5.3.1 for that exact one, or latest
+    required: false
+    default: latest
+  token:
+    description: Token used to download the release files from GitHub
+    required: false
+    default: ${{ github.token }}
+outputs:
+  version:
+    description: The full version that was installed, such as 5.3.1
+    value: ${{ steps.install.outputs.version }}
+  path:
+    description: Path of the Blender executable
+    value: ${{ steps.install.outputs.path }}
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ inputs.token }}
+        REPO: nangtani/setup-blender
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
